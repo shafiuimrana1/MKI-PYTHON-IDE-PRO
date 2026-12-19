@@ -1,0 +1,46 @@
+
+name: Build MKI Python IDE Pro APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip build-essential \
+            libffi-dev libssl-dev zlib1g-dev libncurses5-dev \
+            libncursesw5-dev cmake autoconf automake libtool pkg-config
+
+      - name: Install Buildozer
+        run: |
+          python3 -m pip install --user --upgrade pip setuptools wheel
+          python3 -m pip install --user buildozer cython==0.29.36
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build APK
+        run: buildozer android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MKI-PYTHON-IDE-PRO-APK
+          path: bin/*.apk
+          if-no-files-found: error
+          
